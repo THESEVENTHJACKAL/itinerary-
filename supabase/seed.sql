@@ -1,0 +1,4 @@
+-- Local development seed file.
+-- Do not put production credentials or real personal data here.
+-- Test accounts should be created via Supabase Auth (Studio or CLI / API) so
+-- the public.handle_new_user() trigger provisions profiles and preferences.

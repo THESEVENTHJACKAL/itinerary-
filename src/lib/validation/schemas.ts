@@ -60,6 +60,14 @@ export const UpdatePreferencesSchema = z.object({
   complete_onboarding: z.boolean().optional(),
 });
 
+export const RecurrenceInputSchema = z.object({
+  frequency: z.enum(['daily', 'weekly', 'monthly', 'custom']),
+  interval: z.number().int().min(1).max(365).default(1),
+  days_of_week: z.array(z.number().int().min(0).max(6)).max(7).nullable().optional(),
+  ends_at: z.string().datetime({ offset: true }).nullable().optional(),
+  occurrence_count: z.number().int().min(1).max(1000).nullable().optional(),
+});
+
 export const CreateActivitySchema = z
   .object({
     task_id: z.string().uuid().nullable().optional(),
@@ -74,11 +82,36 @@ export const CreateActivitySchema = z
     location: z.string().max(280).nullable().optional(),
     prep_buffer_minutes: z.number().int().min(0).max(180).default(0),
     reminder_lead_minutes: z.number().int().min(0).max(10080).nullable().optional(),
+    recurrence: RecurrenceInputSchema.nullable().optional(),
   })
   .refine((v) => new Date(v.end_at).getTime() > new Date(v.start_at).getTime(), {
     message: 'end_at must be after start_at',
     path: ['end_at'],
   });
+
+export const UpdateActivitySchema = z.object({
+  title: z.string().trim().min(1).max(200).optional(),
+  description: z.string().max(4000).nullable().optional(),
+  category: ActivityCategorySchema.optional(),
+  start_at: z.string().datetime({ offset: true }).optional(),
+  end_at: z.string().datetime({ offset: true }).optional(),
+  is_fixed: z.boolean().optional(),
+  allow_overlap: z.boolean().optional(),
+  priority: PrioritySchema.optional(),
+  status: ActivityStatusSchema.optional(),
+  location: z.string().max(280).nullable().optional(),
+  prep_buffer_minutes: z.number().int().min(0).max(180).optional(),
+  reminder_lead_minutes: z.number().int().min(0).max(10080).nullable().optional(),
+  expected_version: z.number().int().positive().optional(),
+  scope: z.enum(['series', 'this_only']).default('series'),
+  occurrence_start_at: z.string().datetime({ offset: true }).optional(),
+});
+
+export const CompleteActivitySchema = z.object({
+  status: z.enum(['completed', 'skipped', 'planned']).default('completed'),
+  actual_duration_minutes: z.number().int().min(0).max(1440).nullable().optional(),
+  occurrence_start_at: z.string().datetime({ offset: true }).optional(),
+});
 
 export const CreateTaskSchema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -91,6 +124,78 @@ export const CreateTaskSchema = z.object({
   category: ActivityCategorySchema.default('other'),
   subtasks: z.array(z.string().trim().min(1).max(200)).max(50).optional(),
 });
+
+export const UpdateTaskSchema = z.object({
+  title: z.string().trim().min(1).max(200).optional(),
+  description: z.string().max(4000).nullable().optional(),
+  estimated_duration_minutes: z.number().int().min(5).max(1440).optional(),
+  deadline_at: z.string().datetime({ offset: true }).nullable().optional(),
+  earliest_start_at: z.string().datetime({ offset: true }).nullable().optional(),
+  latest_end_at: z.string().datetime({ offset: true }).nullable().optional(),
+  priority: PrioritySchema.optional(),
+  status: TaskStatusSchema.optional(),
+  category: ActivityCategorySchema.optional(),
+  expected_version: z.number().int().positive().optional(),
+});
+
+export const CompleteTaskSchema = z.object({
+  completed: z.boolean().default(true),
+});
+
+export const CreateSubtaskSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  sort_order: z.number().int().min(0).max(1000).optional(),
+});
+
+export const UpdateSubtaskSchema = z.object({
+  title: z.string().trim().min(1).max(200).optional(),
+  is_completed: z.boolean().optional(),
+  sort_order: z.number().int().min(0).max(1000).optional(),
+});
+
+export const AvailabilityRuleInputSchema = z
+  .object({
+    day_of_week: z.number().int().min(0).max(6),
+    start_time: TimeHHMMSchema,
+    end_time: TimeHHMMSchema,
+    availability_type: z.enum(['available', 'unavailable']),
+    label: z.string().trim().max(80).nullable().optional(),
+    is_active: z.boolean().default(true),
+  })
+  .refine((v) => v.start_time !== v.end_time, {
+    message: 'start_time and end_time cannot be equal',
+    path: ['end_time'],
+  });
+
+export const PutAvailabilityRulesSchema = z.object({
+  rules: z.array(AvailabilityRuleInputSchema).max(100),
+});
+
+export const CreateAvailabilityExceptionSchema = z
+  .object({
+    start_at: z.string().datetime({ offset: true }),
+    end_at: z.string().datetime({ offset: true }),
+    exception_type: z.enum(['available', 'unavailable']),
+    note: z.string().trim().max(280).nullable().optional(),
+  })
+  .refine((v) => new Date(v.end_at).getTime() > new Date(v.start_at).getTime(), {
+    message: 'end_at must be after start_at',
+    path: ['end_at'],
+  });
+
+export const CheckConflictsSchema = z
+  .object({
+    start_at: z.string().datetime({ offset: true }),
+    end_at: z.string().datetime({ offset: true }),
+    allow_overlap: z.boolean().optional(),
+    prep_buffer_minutes: z.number().int().min(0).max(180).optional(),
+    exclude_activity_id: z.string().uuid().optional(),
+    deadline_at: z.string().datetime({ offset: true }).nullable().optional(),
+  })
+  .refine((v) => new Date(v.end_at).getTime() > new Date(v.start_at).getTime(), {
+    message: 'end_at must be after start_at',
+    path: ['end_at'],
+  });
 
 export const ProposalActionSchema = z.discriminatedUnion('action', [
   z.object({

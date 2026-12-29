@@ -1,11 +1,5 @@
-import { PhasePlaceholder } from '@/components/phase-placeholder';
+import { TasksView } from '@/components/tasks/tasks-view';
 
 export default function TasksPage() {
-  return (
-    <PhasePlaceholder
-      phase="Phase 2 — Core planning"
-      title="Tasks"
-      description="Unscheduled tasks, subtasks, estimated durations, priorities, and deadlines."
-    />
-  );
+  return <TasksView />;
 }

@@ -1,11 +1,5 @@
-import { PhasePlaceholder } from '@/components/phase-placeholder';
+import { StudyProjectsView } from '@/components/study/study-projects-view';
 
 export default function StudyPage() {
-  return (
-    <PhasePlaceholder
-      phase="Phase 4 — Study planner"
-      title="Study Planner"
-      description="Upload PDF, DOCX, or TXT materials, review extracted topics, generate study timetables, and create grounded study aids."
-    />
-  );
+  return <StudyProjectsView />;
 }

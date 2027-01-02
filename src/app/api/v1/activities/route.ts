@@ -1,6 +1,7 @@
 import { requireUser } from '@/lib/api/auth';
 import { checkIdempotency } from '@/lib/api/idempotency';
 import { apiError, apiOk } from '@/lib/api/response';
+import { syncActivityReminder } from '@/lib/notifications/service';
 import { detectConflicts } from '@/lib/scheduling/conflicts';
 import { loadSchedulingContext } from '@/lib/scheduling/loader';
 import { buildRRule } from '@/lib/scheduling/recurrence';
@@ -114,6 +115,14 @@ export async function POST(request: Request) {
       ctx.expandedActivities,
       { defaultBufferMinutes: ctx.prefs.default_buffer_minutes },
     );
+
+    await syncActivityReminder({
+      userId: user.id,
+      activityId: activity.id as string,
+      title: activity.title as string,
+      startAtIso: activity.start_at as string,
+      reminderLeadMinutes: activity.reminder_lead_minutes as number | null | undefined,
+    });
 
     const payload = { activity, conflicts };
     if (idem.save) await idem.save(201, payload);

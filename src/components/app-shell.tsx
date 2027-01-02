@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { NotificationBell } from '@/components/notifications/notification-bell';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Home', icon: Home },
@@ -30,10 +31,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Primary navigation"
         className="hidden md:flex md:w-60 md:flex-col md:border-r md:border-border md:bg-surface"
       >
-        <div className="flex h-16 items-center border-b border-border px-5">
+        <div className="flex h-16 items-center justify-between border-b border-border px-4">
           <Link href="/" className="text-base font-semibold tracking-tight text-ink">
             Personal Itinerary
           </Link>
+          <NotificationBell />
         </div>
 
         <nav className="flex flex-1 flex-col gap-1 p-3">
@@ -81,13 +83,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link href="/" className="text-sm font-semibold text-ink">
             Personal Itinerary
           </Link>
-          <Link
-            href="/settings"
-            aria-label="Settings"
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink"
-          >
-            <Settings className="h-5 w-5" aria-hidden="true" />
-          </Link>
+          <div className="flex items-center gap-1">
+            <NotificationBell />
+            <Link
+              href="/settings"
+              aria-label="Settings"
+              className="flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink"
+            >
+              <Settings className="h-5 w-5" aria-hidden="true" />
+            </Link>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">{children}</main>

@@ -15,6 +15,11 @@ export function SettingsView() {
   const [defaultBuffer, setDefaultBuffer] = useState(5);
   const [planWeekends, setPlanWeekends] = useState(true);
   const [rules, setRules] = useState<Omit<AvailabilityRule, 'id'>[]>([]);
+  const [inAppEnabled, setInAppEnabled] = useState(true);
+  const [leadMinutes, setLeadMinutes] = useState(15);
+  const [quietStart, setQuietStart] = useState('');
+  const [quietEnd, setQuietEnd] = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -342,6 +347,127 @@ export function SettingsView() {
         >
           Save availability rules
         </button>
+      </section>
+
+      <section className="space-y-4 rounded-xl border border-border bg-surface p-5">
+        <h2 className="text-base font-semibold text-ink">Notifications &amp; quiet hours</h2>
+        <label className="flex items-center gap-2 text-sm text-ink">
+          <input
+            type="checkbox"
+            checked={inAppEnabled}
+            onChange={(e) => setInAppEnabled(e.target.checked)}
+            className="h-4 w-4 rounded border-border"
+          />
+          Enable in-app reminders
+        </label>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <label className="space-y-1 text-sm">
+            <span className="font-medium text-ink">Default lead time (min)</span>
+            <input
+              type="number"
+              min={0}
+              max={1440}
+              value={leadMinutes}
+              onChange={(e) => setLeadMinutes(Number(e.target.value) || 0)}
+              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink"
+            />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span className="font-medium text-ink">Quiet hours start</span>
+            <input
+              type="time"
+              value={quietStart}
+              onChange={(e) => setQuietStart(e.target.value)}
+              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink"
+            />
+          </label>
+          <label className="space-y-1 text-sm">
+            <span className="font-medium text-ink">Quiet hours end</span>
+            <input
+              type="time"
+              value={quietEnd}
+              onChange={(e) => setQuietEnd(e.target.value)}
+              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink"
+            />
+          </label>
+        </div>
+        <button
+          type="button"
+          onClick={async () => {
+            setStatusMsg(null);
+            setError(null);
+            const res = await fetch('/api/v1/me/notifications/preferences', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                in_app_enabled: inAppEnabled,
+                default_lead_minutes: leadMinutes,
+                quiet_hours_start: quietStart || null,
+                quiet_hours_end: quietEnd || null,
+              }),
+            });
+            if (!res.ok) setError('Could not save notification preferences.');
+            else setStatusMsg('Notification preferences saved.');
+          }}
+          className="min-h-[44px] rounded-lg bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover"
+        >
+          Save notification preferences
+        </button>
+      </section>
+
+      <section className="space-y-4 rounded-xl border border-border bg-surface p-5">
+        <h2 className="text-base font-semibold text-ink">Privacy &amp; data controls</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3">
+          <div>
+            <p className="text-sm font-medium text-ink">Export your data</p>
+            <p className="text-xs text-muted">Download a JSON copy of your itinerary, tasks, study projects, and settings.</p>
+          </div>
+          <a
+            href="/api/v1/account/export"
+            className="inline-flex min-h-[40px] items-center rounded-lg border border-border px-3 text-xs font-medium text-ink hover:bg-canvas"
+          >
+            Download JSON
+          </a>
+        </div>
+
+        <div className="space-y-3 rounded-lg border border-red-200 bg-red-50/60 p-4">
+          <div>
+            <p className="text-sm font-semibold text-danger">Delete account</p>
+            <p className="text-xs text-ink/80">
+              Permanently deletes your profile, schedule, uploaded study documents, and private storage files.
+              Type <strong>DELETE MY ACCOUNT</strong> to confirm.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <input
+              value={deleteConfirm}
+              onChange={(e) => setDeleteConfirm(e.target.value)}
+              placeholder="DELETE MY ACCOUNT"
+              aria-label="Confirmation phrase to delete account"
+              className="flex-1 rounded-lg border border-red-200 bg-surface px-3 py-2 text-sm text-ink"
+            />
+            <button
+              type="button"
+              disabled={deleteConfirm !== 'DELETE MY ACCOUNT'}
+              onClick={async () => {
+                setError(null);
+                const res = await fetch('/api/v1/account/delete', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ confirmation: deleteConfirm }),
+                });
+                if (!res.ok) {
+                  setError('Failed to delete account.');
+                  return;
+                }
+                window.location.href = '/login';
+              }}
+              className="min-h-[44px] rounded-lg bg-danger px-4 text-sm font-medium text-white disabled:opacity-50"
+            >
+              Delete permanently
+            </button>
+          </div>
+        </div>
       </section>
     </div>
   );

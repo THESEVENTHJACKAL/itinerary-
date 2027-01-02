@@ -1,5 +1,6 @@
 import { requireUser } from '@/lib/api/auth';
 import { apiError, apiOk } from '@/lib/api/response';
+import { cancelActivityReminders, syncActivityReminder } from '@/lib/notifications/service';
 import { UpdateActivitySchema } from '@/lib/validation/schemas';
 
 export async function GET(
@@ -102,6 +103,13 @@ export async function PATCH(
       .single();
 
     if (updErr) return apiError(500, 'INTERNAL_ERROR', 'Failed to update activity.');
+    await syncActivityReminder({
+      userId: user.id,
+      activityId: updated.id as string,
+      title: updated.title as string,
+      startAtIso: updated.start_at as string,
+      reminderLeadMinutes: updated.reminder_lead_minutes as number | null | undefined,
+    });
     return apiOk({ activity: updated });
   } catch {
     return apiError(500, 'INTERNAL_ERROR', 'Unexpected error updating activity.');
@@ -134,6 +142,8 @@ export async function DELETE(
     if (error) return apiError(500, 'INTERNAL_ERROR', 'Failed to cancel occurrence.');
     return apiOk({ deleted: true, scope: 'this_only' });
   }
+
+  await cancelActivityReminders(user.id, id);
 
   const { error } = await supabase
     .from('activities')

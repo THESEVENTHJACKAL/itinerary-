@@ -1,5 +1,6 @@
 import { requireUser } from '@/lib/api/auth';
 import { apiError, apiOk } from '@/lib/api/response';
+import { cancelActivityReminders } from '@/lib/notifications/service';
 import { CompleteActivitySchema } from '@/lib/validation/schemas';
 
 export async function POST(
@@ -61,6 +62,10 @@ export async function POST(
 
     if (error) return apiError(500, 'INTERNAL_ERROR', 'Failed to update activity status.');
     if (!updated) return apiError(404, 'NOT_FOUND', 'Activity not found.');
+
+    if (status === 'completed' || status === 'skipped') {
+      await cancelActivityReminders(user.id, id);
+    }
 
     // Sync linked task status when activity is completed/reopened
     if (updated.task_id) {
